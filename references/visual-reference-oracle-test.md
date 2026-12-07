@@ -186,6 +186,31 @@ for `startpos` (the computer's reply move, verbatim notation + UCI, the level
 used, and all 3 runs). If the computer's reply differs across the 3 runs, record
 every variant.
 
+## Thompson Chess: verified local b2 baseline
+
+The Thompson SSD was tested locally on T14 with the hash-verified image and a
+native b2 build. The deterministic input protocol is significant: menu choices
+and configuration keys require a held raw key event (approximately 300 ms in
+the tested session), not an instantaneous tap. The time-control fields are
+fixed-width: enter each digit separately, hold the key, and accept each field
+with a held Enter. Text input and b2 HTTP paste are not equivalent to BBC
+keyboard-matrix input.
+
+Verified configuration and baseline:
+
+- Black: Computer, level 1, care 1, sub-level P, speed P.
+- White: Human, level 1, care 1, sub-level P, speed P.
+- Time: `01:00:05`; timeout action 2 (forfeit move).
+- From the initial board, automated `e2e4` was accepted.
+- The computer then visibly moved the black pawn `e7-e5`; the resulting legal
+  sequence is UCI `e2e4 e7e5`.
+- Post-move FEN validated with python-chess:
+  `rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2`.
+
+External evidence is retained outside Git under
+`~/tmp/chess-commander-oracle/thompson-configured/`; the capture record is
+`~/tmp/thompson-configured-e2e4-e7e5-2026-12-07.json`.
+
 ## The seven reference programs and their files
 
 | # | Backend | Program | File | Emulator | Notes |

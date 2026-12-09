@@ -54,7 +54,7 @@ from chess_commander.backends.thompson import ThompsonChessBackend
 
 backend = ThompsonChessBackend(
     source_path='/mnt/marmot/project-data/chess-commander/Computer_Concepts_Chess_DThompson.ssd',
-    strategy_revision='oracle-v0'
+    strategy_revision='oracle-v1-center-control'
 )
 
 result = backend.choose_move(

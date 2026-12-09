@@ -61,25 +61,28 @@ class TestCharToPiece:
 class TestMoveEvaluation:
     """Test that move evaluation works correctly."""
     
-    def test_non_capture_moves_same_score(self, minimal_backend):
+    def test_center_control_breaks_quiet_move_tie(self, minimal_backend):
         """
-        Test that non-capture moves from starting position receive same score.
-        
-        Since our evaluator is material-only, moves that don't change material
-        (like e2e4, e2e3, g1f3, h2h3) should all return the same score.
-        This verifies the evaluator is working correctly.
+        Center control is a bounded positional factor: e2e4 should outrank
+        otherwise quiet non-central moves from the starting position.
         """
         starting_pos = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
         moves = ['e2e4', 'e2e3', 'g1f3', 'h2h3']
         
-        scores = []
-        for move in moves:
-            score = minimal_backend._evaluate_move(starting_pos, move)
-            scores.append(score)
-        
-        # All non-capture moves should have identical scores (starting position has no captures)
-        unique_scores = len(set(scores))
-        assert unique_scores == 1, f"Expected all non-capture moves to have same score, but got: {scores}"
+        scores = {move: minimal_backend._evaluate_move(starting_pos, move) for move in moves}
+
+        assert scores['e2e4'] > scores['e2e3']
+        assert scores['e2e4'] > scores['g1f3']
+        assert scores['e2e4'] > scores['h2h3']
+
+    def test_after_e2e4_prefers_observed_center_reply(self, minimal_backend):
+        """The measured after-e2e4 fixture ranks the observed e7e5 first."""
+        position = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'
+        candidates = [move.uci() for move in chess.Board(position).legal_moves]
+
+        scored = minimal_backend._evaluate_candidates(position, candidates)
+
+        assert scored[0][1] == 'e7e5'
     
     def test_white_capture_gains_material(self, minimal_backend):
         """
@@ -144,7 +147,7 @@ class TestMoveEvaluation:
         
         # Black captures a pawn, gaining +100 material (from Black perspective)
         # The function returns mover-perspective scores
-        assert score == 100, f"Expected +100 for Black capturing a pawn, got {score}"
+        assert score > 100, f"Expected material gain plus positional bonus, got {score}"
     
     def test_evaluate_position_works(self, minimal_backend):
         """Test that _evaluate_position works with real chess.Board."""

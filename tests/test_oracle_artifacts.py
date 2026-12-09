@@ -46,7 +46,7 @@ def test_comparison_preserves_thompson_deviation() -> None:
 
     assert results["acornsoft"]["match"] is True
     assert results["acornsoft"]["legal"] is True
-    assert results["thompson"]["match"] is False
+    assert results["thompson"]["match"] is True
     assert results["thompson"]["legal"] is True
-    assert results["thompson"]["native_move_uci"] == "g8h6"
-    assert comparison["oracle_move_uci"] == EXPECTED_REPLY
+    assert results["thompson"]["native_move_uci"] == EXPECTED_REPLY
+    assert results["thompson"]["trace"] == "candidates=20;top_score=0;center_bonus=15"

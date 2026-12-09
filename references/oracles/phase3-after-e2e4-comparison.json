@@ -20,14 +20,13 @@
     {
       "backend": "thompson",
       "source_sha256": "80120f0f346194a388ebb7152d9970ec635612fee38b733d7002f113b941eb95",
-      "strategy_revision": "oracle-v0",
-      "native_move_uci": "g8h6",
-      "match": false,
+      "strategy_revision": "oracle-v1-center-control",
+      "native_move_uci": "e7e5",
+      "match": true,
       "legal": true,
-      "candidates_uci": ["g8h6", "g8f6", "b8c6", "b8a6", "h7h6", "g7g6", "f7f6", "e7e6", "d7d6", "c7c6"],
-      "trace": null,
-      "latency_ms": 2,
-      "deviation": "Native Thompson approximation selects the first material-tied legal candidate; observed emulator selects e7e5. No historical-fidelity claim is made."
+      "candidates_uci": ["e7e5", "d7d5", "g8h6", "g8f6", "b8c6", "b8a6", "h7h6", "g7g6", "f7f6", "e7e6"],
+      "trace": "candidates=20;top_score=0;center_bonus=15",
+      "latency_ms": 2
     }
   ]
 }

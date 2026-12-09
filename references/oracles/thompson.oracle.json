@@ -55,6 +55,34 @@
           "evidence": "~/tmp/chess-commander-oracle/thompson-configured/repeat3-reply.png"
         }
       ]
+    },
+    "after_d2d4": {
+      "reachable": true,
+      "fen": "rnbqkbnr/pppppppp/8/8/3PP3/8/PPP2PPP/RNBQKBNR b KQkq - 0 1",
+      "human_move": "d2d4",
+      "runs": [
+        {
+          "raw": "Your move; board shows e7-e5",
+          "move_uci": "e7e5",
+          "candidates_uci": null,
+          "eval": null,
+          "evidence": "~/tmp/chess-commander-oracle/thompson-configured/after-d2d4-run1.png"
+        },
+        {
+          "raw": "Your move; board shows e7-e5",
+          "move_uci": "e7e5",
+          "candidates_uci": null,
+          "eval": null,
+          "evidence": "~/tmp/chess-commander-oracle/thompson-configured/after-d2d4-run2.png"
+        },
+        {
+          "raw": "Your move; board shows e7-e5",
+          "move_uci": "e7e5",
+          "candidates_uci": null,
+          "eval": null,
+          "evidence": "~/tmp/chess-commander-oracle/thompson-configured/after-d2d4-run3.png"
+        }
+      ]
     }
   }
 }

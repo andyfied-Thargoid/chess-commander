@@ -98,6 +98,54 @@
       }
     },
     {
+      "id": "after_d2d4",
+      "fen": "rnbqkbnr/pppppppp/8/8/3PP3/8/PPP2PPP/RNBQKBNR b KQkq - 0 1",
+      "tags": [
+        "opening",
+        "oracle",
+        "black-to-move"
+      ],
+      "purpose": "Computer reply after the verified human opening move d2d4.",
+      "side_to_move": "black",
+      "legal_moves_uci": [
+        "g8h6",
+        "g8f6",
+        "b8c6",
+        "b8a6",
+        "h7h6",
+        "g7g6",
+        "f7f6",
+        "e7e6",
+        "d7d6",
+        "c7c6",
+        "b7b6",
+        "a7a6",
+        "h7h5",
+        "g7g5",
+        "f7f5",
+        "e7e5",
+        "d7d5",
+        "c7c5",
+        "b7b5",
+        "a7a5"
+      ],
+      "legal_move_count": 20,
+      "oracle": {
+        "status": "captured",
+        "acornsoft": {
+          "move_uci": null,
+          "candidates_uci": null,
+          "status": "pending"
+        },
+        "thompson": {
+          "move_uci": "e7e5",
+          "candidates_uci": null,
+          "runs": 3,
+          "raw_display": "Your move; board shows e7-e5"
+        }
+      }
+    },
+    {
       "id": "ruy_lopez_after_a6",
       "fen": "r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4",
       "tags": [

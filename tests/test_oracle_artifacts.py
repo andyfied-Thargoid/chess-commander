@@ -39,8 +39,13 @@ def test_position_corpus_matches_measured_oracle() -> None:
     assert fixture["oracle"]["acornsoft"]["move_uci"] == EXPECTED_REPLY
     assert fixture["oracle"]["thompson"]["move_uci"] == EXPECTED_REPLY
 
+    d4_fixture = next(item for item in corpus["fixtures"] if item["id"] == "after_d2d4")
+    assert d4_fixture["legal_move_count"] == 20
+    assert d4_fixture["oracle"]["thompson"]["move_uci"] == EXPECTED_REPLY
+    assert d4_fixture["oracle"]["thompson"]["runs"] == 3
 
-def test_comparison_preserves_thompson_deviation() -> None:
+
+def test_first_comparison_records_thompson_trace() -> None:
     comparison = load_json("phase3-after-e2e4-comparison.json")
     results = {item["backend"]: item for item in comparison["results"]}
 
@@ -50,3 +55,14 @@ def test_comparison_preserves_thompson_deviation() -> None:
     assert results["thompson"]["legal"] is True
     assert results["thompson"]["native_move_uci"] == EXPECTED_REPLY
     assert results["thompson"]["trace"] == "candidates=20;top_score=0;center_bonus=15"
+
+
+def test_second_thompson_comparison_matches_oracle() -> None:
+    comparison = load_json("phase3-after-d2d4-comparison.json")
+    result = comparison["results"][0]
+
+    assert comparison["fixture_id"] == "after_d2d4"
+    assert comparison["oracle_runs"] == 3
+    assert result["native_move_uci"] == EXPECTED_REPLY
+    assert result["match"] is True
+    assert result["legal"] is True

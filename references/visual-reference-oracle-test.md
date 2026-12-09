@@ -204,6 +204,7 @@ Verified configuration and baseline:
 - From the initial board, automated `e2e4` was accepted.
 - The computer then visibly moved the black pawn `e7-e5`; the resulting legal
   sequence is UCI `e2e4 e7e5`.
+- Three fresh runs produced `e7e5` identically; no reply variation was observed.
 - Post-move FEN validated with python-chess:
   `rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2`.
 

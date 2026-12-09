@@ -2,7 +2,7 @@
   "schema": "chess-commander.position-corpus.v1",
   "generator": "tools/build_position_corpus.py",
   "referee": "python-chess",
-  "oracle_status": "legal move baseline complete; BBC reference outputs pending Phase 1",
+  "oracle_status": "legal move baseline complete; BBC opening-response outputs captured for after_e2e4",
   "fixtures": [
     {
       "id": "startpos",
@@ -45,6 +45,55 @@
         "thompson": {
           "move_uci": null,
           "candidates_uci": null
+        }
+      }
+    },
+    {
+      "id": "after_e2e4",
+      "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "tags": [
+        "opening",
+        "oracle",
+        "black-to-move"
+      ],
+      "purpose": "Computer reply after the verified human opening move e2e4.",
+      "side_to_move": "black",
+      "legal_moves_uci": [
+        "g8h6",
+        "g8f6",
+        "b8c6",
+        "b8a6",
+        "h7h6",
+        "g7g6",
+        "f7f6",
+        "e7e6",
+        "d7d6",
+        "c7c6",
+        "b7b6",
+        "a7a6",
+        "h7h5",
+        "g7g5",
+        "f7f5",
+        "e7e5",
+        "d7d5",
+        "c7c5",
+        "b7b5",
+        "a7a5"
+      ],
+      "legal_move_count": 20,
+      "oracle": {
+        "status": "captured",
+        "acornsoft": {
+          "move_uci": "e7e5",
+          "candidates_uci": null,
+          "runs": 3,
+          "raw_display": "1. e2-e4, e7-e5"
+        },
+        "thompson": {
+          "move_uci": "e7e5",
+          "candidates_uci": null,
+          "runs": 3,
+          "raw_display": "My move E2-E4; board shows e7-e5"
         }
       }
     },

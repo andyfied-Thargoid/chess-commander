@@ -212,6 +212,33 @@ External evidence is retained outside Git under
 `~/tmp/chess-commander-oracle/thompson-configured/`; the capture record is
 `~/tmp/thompson-configured-e2e4-e7e5-2026-12-07.json`.
 
+## Acornsoft Chess: verified local b2 baseline
+
+The Acornsoft Chess V2.1 SSD was tested locally on T14 with the manifest hash
+verified. The title/documentation pages advance with Return; the visible menu
+then starts a new game with Return. The default menu state used here was `W -
+Player plays White`, skill level 2, cursor on, joystick off, and tick off.
+
+The embedded documentation specifies lowercase four-character coordinate entry
+such as `d2d4`. In the tested b2 session, lowercase `e2e4` was accepted without
+Return when sent as individual, slower key events. Uppercase `E2E4` was
+rejected, and a too-fast text batch could arrive only partially, so every move
+must be verified on-screen before waiting for the reply.
+
+Verified baseline:
+
+- White input: `e2e4`.
+- Acornsoft visibly displayed `1. e2-e4, e7-e5`.
+- The black pawn visibly moved to e5.
+- Three fresh runs produced `e7e5` identically; no reply variation was
+  observed.
+- Post-move FEN validated with python-chess:
+  `rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2`.
+
+External evidence is retained outside Git under
+`~/tmp/chess-commander-oracle/acornsoft-configured/`; the capture record is
+`~/tmp/acornsoft-e2e4-e7e5-2026-12-07.json`.
+
 ## The seven reference programs and their files
 
 | # | Backend | Program | File | Emulator | Notes |

@@ -212,6 +212,21 @@ External evidence is retained outside Git under
 `~/tmp/chess-commander-oracle/thompson-configured/`; the capture record is
 `~/tmp/thompson-configured-e2e4-e7e5-2026-12-07.json`.
 
+### Thompson `Modify & Play` cross-emulator boundary (2026-12-17)
+
+The Thompson position editor was independently checked with B-Em after the
+same editor-exit failure was observed in b2. B-Em source revision
+`a76c3655140a9fc3c70ecef25660932e0890b1e5` booted the hash-verified Thompson
+SSD, reached menu option `7`, entered the `B` editor, and accepted `a7` to
+remove the black pawn. A clean Return, including after that edit, left the
+program in the editor. No computer reply was produced.
+
+This confirms that the tactical-oracle blocker is not specific to b2's SDL,
+X11, focus, or keyboard-matrix path. Do not record an edited board as an
+oracle unless the editor visibly exits and a reply is observed. Full setup,
+external screenshot paths, and the resulting evidence boundary are recorded
+in [`bem-cross-emulator-validation.md`](bem-cross-emulator-validation.md).
+
 ## Acornsoft Chess: verified local b2 baseline
 
 The Acornsoft Chess V2.1 SSD was tested locally on T14 with the manifest hash

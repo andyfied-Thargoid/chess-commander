@@ -289,4 +289,6 @@ condition, resume the tactical gates with fresh oracle evidence rather than
 tuning the native approximation from inference.
 
 Next, implement the shared Phase 4 P40 client, then make the smallest Phase 5
-Punchess integration and run the Phase 6 qualification matches.
+Punchess integration and run the Phase 6 qualification matches. The handoff
+state and compute01/visual-emulator boundary are recorded in
+[`references/phase3-handoff-2026-12-17.md`](references/phase3-handoff-2026-12-17.md).

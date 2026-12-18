@@ -3,6 +3,8 @@
 # Core dependencies
 python-chess>=1.999  # Chess board and move generation
 pyyaml>=6.0         # Server configuration parsing
+Pillow>=10.0        # Emulator framebuffer capture and oracle tests
+mss>=9.0            # X11 framebuffer capture for emulator oracle runs
 
 # Optional: for async Punchess integration
 aiohttp>=3.8.0

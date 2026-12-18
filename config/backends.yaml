@@ -7,7 +7,7 @@ backends:
   thompson:
     enabled: true
     source_path: /mnt/marmot/project-data/chess-commander/Computer_Concepts_Chess_DThompson.ssd
-    strategy_revision: oracle-v0
+    strategy_revision: oracle-v1-center-control
 
 punchess:
   url: http://localhost:8000

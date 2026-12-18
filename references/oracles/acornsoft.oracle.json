@@ -1,0 +1,50 @@
+{
+  "backend": "acornsoft",
+  "program": "Acornsoft Chess V2.1",
+  "source_file": "Acornsoft_Chess_V2.1.ssd",
+  "sha256": "72d14af1fced97aca88e6532fac54b213b7b81b819a5a8a435be39837afb037b",
+  "emulator": "b2 (local T14 build)",
+  "captured_utc": "2026-12-07",
+  "level": 2,
+  "position_setup": {
+    "arbitrary": false,
+    "method": "Start a new game from the Acornsoft menu; W selects player White; computer plays Black."
+  },
+  "io": {
+    "move_entry": "lowercase four-character coordinate notation, e2e4; slow individual key events; no Return",
+    "move_notation_shown": "expanded coordinate notation",
+    "thinking_indicator": "board remains visible while the computer replies",
+    "special_moves": "not characterized in this baseline",
+    "input_boundary": "Uppercase E2E4 is rejected; fast text batches can arrive partially."
+  },
+  "positions": {
+    "after_e2e4": {
+      "reachable": true,
+      "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "human_move": "e2e4",
+      "runs": [
+        {
+          "raw": "1. e2-e4, e7-e5",
+          "move_uci": "e7e5",
+          "candidates_uci": null,
+          "eval": null,
+          "evidence": "~/tmp/chess-commander-oracle/acornsoft-configured/run1-reply.png"
+        },
+        {
+          "raw": "1. e2-e4, e7-e5",
+          "move_uci": "e7e5",
+          "candidates_uci": null,
+          "eval": null,
+          "evidence": "~/tmp/chess-commander-oracle/acornsoft-configured/run2-reply.png"
+        },
+        {
+          "raw": "1. e2-e4, e7-e5",
+          "move_uci": "e7e5",
+          "candidates_uci": null,
+          "eval": null,
+          "evidence": "~/tmp/chess-commander-oracle/acornsoft-configured/run3-reply.png"
+        }
+      ]
+    }
+  }
+}

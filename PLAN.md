@@ -133,21 +133,22 @@ copy unrelated UI, loader, or copyrighted binary data into the repository.
 Preserve a reference-oracle mode so the native implementation can be compared
 against the original.
 
-**IN PROGRESS**
+**PHASE 3 CHECKPOINT REACHED — fidelity remains bounded**
 
 Native strategy implementations complete and verified (all 6 backends produce
 legal moves on the start position). **Emulator oracle toolchain is built and
 verified:** FUSE 1.10.1 (ZX Spectrum, headless via Xvfb) and b2 (BBC Micro,
 headless via Xvfb) both boot the real sources; all 5 Spectrum sources are
-re-pulled and hashed (`SOURCE_HASHES.md`). Fidelity gates pending — the
-remaining work is the **reference-oracle driver**. The human-in-the-loop visual
+re-pulled and hashed (`SOURCE_HASHES.md`). Fidelity gates remain partial: the
+remaining work is the **reference-oracle driver** where the reference program
+can expose a reachable position and reply. The human-in-the-loop visual
 test (run on a machine with a display) is specified in
 [`references/visual-reference-oracle-test.md`](references/visual-reference-oracle-test.md);
 its output (`<backend>.oracle.json` per program) feeds the gates below:
-- [ ] Exact move match on positions with a unique reference choice (requires emulator verification)
+- [ ] Exact move match on positions with a unique reference choice (partially verified: Thompson has two opening fixtures; tactical positions are not reachable through its editor)
 - [ ] Candidate-set or top-k match where ties exist
 - [ ] Tactical suite passes for checks, mates, captures, promotions, castling, en passant
-- [ ] Native and oracle outputs include comparable trace evidence
+- [ ] Native and oracle outputs include comparable trace evidence (opening candidate traces recorded; historical tactical traces unavailable)
 - [ ] Performance measured at the same search levels/time budgets
 
 For each backend, documented:
@@ -157,7 +158,16 @@ For each backend, documented:
 - [x] Pruning or move ordering
 - [x] Timing/level behavior
 - [x] Tie-breaking and any observed randomness
-- [ ] Known deviations from the original (requires emulator comparison)
+- [x] Known deviations from the original (opening and tactical observations documented)
+
+The Thompson `Modify & Play` editor was independently tested in both the
+native b2 emulator and B-Em. Both emulators accepted square edits but remained
+in the editor after the documented Return command, so no tactical reply could
+be observed. The cross-emulator result is documented in
+[`references/bem-cross-emulator-validation.md`](references/bem-cross-emulator-validation.md).
+The native Thompson strategy remains an explicitly bounded approximation: it
+matches the two measured opening fixtures but does not claim tactical
+historical fidelity.
 
 ### Backends implemented:
 
@@ -271,6 +281,14 @@ For every match retain:
 
 ## Current next chunk
 
-Complete the Phase 3 fidelity gates using an emulator or other verified reference oracle: validate unique and tied reference moves, run the tactical suite, compare trace evidence, measure performance, and document known deviations. Do not claim historical strategy fidelity from native-backend legality tests alone.
+The Phase 3 fidelity checkpoint is complete for the currently reachable
+reference positions. Preserve the documented Thompson limitation and do not
+claim tactical historical fidelity from native-backend legality tests alone.
+If a future extraction or debugging method exposes Thompson's editor exit
+condition, resume the tactical gates with fresh oracle evidence rather than
+tuning the native approximation from inference.
 
-After the fidelity checkpoint, implement the shared Phase 4 P40 client, then make the smallest Phase 5 Punchess integration and run the Phase 6 qualification matches.
+Next, implement the shared Phase 4 P40 client, then make the smallest Phase 5
+Punchess integration and run the Phase 6 qualification matches. The handoff
+state and compute01/visual-emulator boundary are recorded in
+[`references/phase3-handoff-2026-12-17.md`](references/phase3-handoff-2026-12-17.md).

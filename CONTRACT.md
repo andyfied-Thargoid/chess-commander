@@ -36,7 +36,7 @@ A successful response has this shape:
   "evidence": {
     "backend": "acornsoft",
     "source_sha256": "...",
-    "strategy_revision": "oracle-v0",
+    "strategy_revision": "oracle-v1-center-control",
     "model": null,
     "prompt_revision": null,
     "candidates_uci": ["e2e4", "d2d4"],

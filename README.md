@@ -54,7 +54,7 @@ from chess_commander.backends.thompson import ThompsonChessBackend
 
 backend = ThompsonChessBackend(
     source_path='/mnt/marmot/project-data/chess-commander/Computer_Concepts_Chess_DThompson.ssd',
-    strategy_revision='oracle-v0'
+    strategy_revision='oracle-v1-center-control'
 )
 
 result = backend.choose_move(
@@ -92,7 +92,7 @@ python3 -m pytest tests/ -v
 ## Current Status and Next Steps
 
 - [x] Native backends implemented for Acornsoft, Thompson, Spectrum Chess I/II, 16K Superchess, The Turk, and 3D Chess
-- [ ] Verify the remaining source hashes and complete emulator/oracle fidelity comparisons
+- [x] Complete the bounded Phase 3 emulator/oracle checkpoint; Thompson tactical fidelity remains explicitly unverified
 - [ ] Implement the shared P40 player client for the Acornsoft and Thompson profiles
 - [ ] Integrate the profiles with Punchess while preserving Punchess as the referee
 - [ ] Deploy Punchess and run bounded qualification matches/live games

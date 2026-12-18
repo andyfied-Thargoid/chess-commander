@@ -24,9 +24,9 @@ class ThompsonChessBackend(ChessBackend):
     Thompson Chess 2.32/1 backend implementation (simplified).
     
     This backend extracts board representation from CHESS2 file and implements
-    a simplified move evaluation using material count. It does NOT yet implement:
+    a simplified move evaluation using material and center control. It does NOT yet implement:
     - Full Thompson bitboard candidate filtering (_get_bitboard_candidates is a placeholder)
-    - Mobility, center control, and pawn structure evaluation
+    - Mobility and pawn structure evaluation
     - Proper negamax/minimax search with move simulation
     
     Current status:
@@ -34,7 +34,8 @@ class ThompsonChessBackend(ChessBackend):
     - ✅ Material evaluation works (white/black distinction fixed)
     - ✅ Move simulation implemented (each move scored from resulting position)
     - ⚠️  Bitboard candidate filtering not yet implemented (returns all legal moves)
-    - ⚠️  Only material evaluation, no positional factors
+    - ✅ Center-control bonus provides a bounded positional factor
+    - ⚠️  Full Thompson piece-square/search behavior is not yet implemented
     """
     
     backend_type = BackendType.THOMPSON
@@ -45,6 +46,8 @@ class ThompsonChessBackend(ChessBackend):
         'P': 100, 'N': 320, 'B': 330, 
         'R': 500, 'Q': 900, 'K': 10000
     }
+    CENTER_SQUARES = frozenset((chess.D4, chess.E4, chess.D5, chess.E5))
+    CENTER_BONUS = 15
     
     # Bitboard attack patterns (simplified from Thompson's tables)
     KNIGHT_ATTACKS = [
@@ -56,7 +59,7 @@ class ThompsonChessBackend(ChessBackend):
     def __init__(
         self,
         source_path: str,
-        strategy_revision: str = "oracle-v0"
+        strategy_revision: str = "oracle-v1-center-control"
     ):
         """
         Initialize Thompson backend.
@@ -150,9 +153,14 @@ class ThompsonChessBackend(ChessBackend):
                     strategy_revision=self.strategy_revision,
                     selected_move_uci=best_move,
                     candidates_uci=[m[1] for m in scored_moves[:10]],
+                    candidate_scores={m: score for score, m in scored_moves[:10]},
                     latency_ms=latency_ms,
                     seed=None,
-                    trace_ref=None,
+                    trace_ref=(
+                        f"candidates={len(scored_moves)};"
+                        f"top_score={best_score};"
+                        f"center_bonus={self.CENTER_BONUS}"
+                    ),
                     failure_reason=None
                 )
             )
@@ -366,7 +374,13 @@ class ThompsonChessBackend(ChessBackend):
             else:
                 black_material += value
         
-        return white_material - black_material
+        center_score = 0
+        for square in self.CENTER_SQUARES:
+            piece = board.piece_at(square)
+            if piece is not None:
+                center_score += self.CENTER_BONUS if piece.color == chess.WHITE else -self.CENTER_BONUS
+
+        return white_material - black_material + center_score
     
     def get_candidates(
         self,
@@ -407,7 +421,7 @@ class ThompsonChessBackend(ChessBackend):
 # Factory function for creating Thompson backend
 def create_thompson_backend(
     source_path: str,
-    strategy_revision: str = "oracle-v0"
+    strategy_revision: str = "oracle-v1-center-control"
 ) -> ThompsonChessBackend:
     """Create a Thompson Chess backend instance."""
     return ThompsonChessBackend(

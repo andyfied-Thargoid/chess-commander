@@ -104,22 +104,17 @@ Chess I on compute01. What is confirmed vs. what is still open:
 - The board renders in the standard starting position; the left status panel
   shows the move number, `SPECTRUM` / `PLAYER` (the two sides), and the current
   move entry.
-- **The loop works end-to-end** when the move commit lands: playing `e4` and
-  committing it makes the computer (Black, level 0) reply `e7→e5` (1...e5),
+- **The loop works end-to-end** when the move is entered in full coordinate
+  notation: sending `E2 E4` plus carriage return makes the computer (Black,
+  level 0) reply `E7-E5` (1...e5),
   detectable as a board frame change.
 
-**Open / flaky (blocks reliable gate execution):**
-- **Reading the *computer's* reply is the real blocker** (not move entry).
-  Verified: menu navigation is deterministic, and the player move commits
-  reliably via `xdotool keydown/keyup` (e.g. `e4` → the white pawn moves to e4
-  and the turn passes to Black). But after the player's move commits, **the
-  emulated game sits idle and the computer (Black) does not produce an
-  observable reply**: the captured frame stays byte-identical (no cursor blink,
-  no piece move) for 40–90s, regardless of level (tested 0), trigger key
-  (Enter/space/letter), or window activation. So the driver can *play* a move
-  but currently *cannot read what the reference program plays back*. This is a
-  property of the FUSE 1.10.1 + Spectrum Chess I interaction under Xvfb (the
-  game's "computer" turn is not being computed/rendered), **not** a driver bug.
+**Remaining limitations:**
+- **Destination-only move entry was the blocker, not the emulator display.**
+  Sending `e4` left the program at the player prompt with no computer reply.
+  The verified input is the full source and destination, `E2 E4`, followed by
+  carriage return in the same xdotool call. That produces the visible reply
+  `E7-E5` at level 0 under both Xvfb and the forwarded T14 display.
 - **RZX recording does not work here**: FUSE `--record <file>` accepts the
   option but produces no `.rzx` file (even on a clean SIGINT exit), so the
   "capture machine state and parse the move" path is not available with this
@@ -167,11 +162,11 @@ context.
    fastest) for a quick check; use the level you intend to compare against for
    real captures. **Record the level.**
 
-**Play a move and read the computer's reply (the part that does NOT work
-headless — on a real display it is visible):**
+**Play a move and read the computer's reply (works headless with the verified
+full-coordinate input; the T14 display remains a fallback for visual checks):**
 1. The board is in the standard starting position; it is White's (your) move.
-2. Enter your move in the program's notation — Spectrum Chess I takes the move
-   as text (short algebraic, e.g. type `e4`) then **Enter** to commit.
+2. Enter your move in the program's notation — Spectrum Chess I takes the full
+   coordinate form (e.g. type `E2 E4` plus carriage return in one input unit).
 3. **Watch the screen:** the computer (Black) will now move a black piece on
    its own. Wait for it — at level 0 it is near-instant; at higher levels it
    may take a few seconds. **This is the move to record.**
@@ -190,6 +185,74 @@ determinism), at a fixed level. For any other corpus position, record
 for `startpos` (the computer's reply move, verbatim notation + UCI, the level
 used, and all 3 runs). If the computer's reply differs across the 3 runs, record
 every variant.
+
+## Thompson Chess: verified local b2 baseline
+
+The Thompson SSD was tested locally on T14 with the hash-verified image and a
+native b2 build. The deterministic input protocol is significant: menu choices
+and configuration keys require a held raw key event (approximately 300 ms in
+the tested session), not an instantaneous tap. The time-control fields are
+fixed-width: enter each digit separately, hold the key, and accept each field
+with a held Enter. Text input and b2 HTTP paste are not equivalent to BBC
+keyboard-matrix input.
+
+Verified configuration and baseline:
+
+- Black: Computer, level 1, care 1, sub-level P, speed P.
+- White: Human, level 1, care 1, sub-level P, speed P.
+- Time: `01:00:05`; timeout action 2 (forfeit move).
+- From the initial board, automated `e2e4` was accepted.
+- The computer then visibly moved the black pawn `e7-e5`; the resulting legal
+  sequence is UCI `e2e4 e7e5`.
+- Three fresh runs produced `e7e5` identically; no reply variation was observed.
+- Post-move FEN validated with python-chess:
+  `rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2`.
+
+External evidence is retained outside Git under
+`~/tmp/chess-commander-oracle/thompson-configured/`; the capture record is
+`~/tmp/thompson-configured-e2e4-e7e5-2026-12-07.json`.
+
+### Thompson `Modify & Play` cross-emulator boundary (2026-12-17)
+
+The Thompson position editor was independently checked with B-Em after the
+same editor-exit failure was observed in b2. B-Em source revision
+`a76c3655140a9fc3c70ecef25660932e0890b1e5` booted the hash-verified Thompson
+SSD, reached menu option `7`, entered the `B` editor, and accepted `a7` to
+remove the black pawn. A clean Return, including after that edit, left the
+program in the editor. No computer reply was produced.
+
+This confirms that the tactical-oracle blocker is not specific to b2's SDL,
+X11, focus, or keyboard-matrix path. Do not record an edited board as an
+oracle unless the editor visibly exits and a reply is observed. Full setup,
+external screenshot paths, and the resulting evidence boundary are recorded
+in [`bem-cross-emulator-validation.md`](bem-cross-emulator-validation.md).
+
+## Acornsoft Chess: verified local b2 baseline
+
+The Acornsoft Chess V2.1 SSD was tested locally on T14 with the manifest hash
+verified. The title/documentation pages advance with Return; the visible menu
+then starts a new game with Return. The default menu state used here was `W -
+Player plays White`, skill level 2, cursor on, joystick off, and tick off.
+
+The embedded documentation specifies lowercase four-character coordinate entry
+such as `d2d4`. In the tested b2 session, lowercase `e2e4` was accepted without
+Return when sent as individual, slower key events. Uppercase `E2E4` was
+rejected, and a too-fast text batch could arrive only partially, so every move
+must be verified on-screen before waiting for the reply.
+
+Verified baseline:
+
+- White input: `e2e4`.
+- Acornsoft visibly displayed `1. e2-e4, e7-e5`.
+- The black pawn visibly moved to e5.
+- Three fresh runs produced `e7e5` identically; no reply variation was
+  observed.
+- Post-move FEN validated with python-chess:
+  `rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2`.
+
+External evidence is retained outside Git under
+`~/tmp/chess-commander-oracle/acornsoft-configured/`; the capture record is
+`~/tmp/acornsoft-e2e4-e7e5-2026-12-07.json`.
 
 ## The seven reference programs and their files
 

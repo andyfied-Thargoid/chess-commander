@@ -33,6 +33,27 @@
 - Do not tune the Thompson heuristic as if the two opening fixtures established
   general historical fidelity.
 
+## Verification and CI boundary
+
+Local validation was run on 2026-12-17 before handoff:
+
+- Focused Phase 3 suite: `21 passed, 15 skipped`.
+- Full test suite excluding `tests/test_emu_oracle_driver.py`:
+  `36 passed, 15 skipped`.
+- Unfiltered `./.venv/bin/python -m pytest -q tests/` is blocked during
+  collection because the local `.venv` lacks `PIL` (`ModuleNotFoundError`).
+- `.venv/bin/ruff check .` reports 268 existing repository-wide findings,
+  including import/export style issues and legacy test/tool warnings; no Ruff
+  changes were made as part of this handoff.
+- No `.github/workflows` CI definition is present in this checkout.
+- No remote GitHub Actions workflow was dispatched for this handoff.
+- No compute01 test run was performed: this is a documentation-only handoff,
+  and compute01 has no documented canonical CI checkout/toolchain for this
+  repository.
+
+The PR should therefore report local verification and the known environment
+limitations rather than claim remote CI success.
+
 ## Handoff decision
 
 The next work is Phase 4: implement the shared P40 client for the Acornsoft and

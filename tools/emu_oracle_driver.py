@@ -122,9 +122,6 @@ class EmuSession:
         for name, path in (("emulator", self.emulator), ("source", self.source)):
             if not os.path.isfile(path):
                 raise EmuError(f"{name} not found: {path}")
-        for tool in ("Xvfb", "xdotool"):
-            if not _have(tool):
-                raise EmuError(f"required tool missing: {tool}")
         # Pick a free display unless the caller pinned one explicitly.
         if self.display is None:
             self.display = _free_display()
@@ -142,6 +139,9 @@ class EmuSession:
         """
         if self.running or self._xvfb is not None:
             raise EmuError("session already started")
+        for tool in ("Xvfb", "xdotool"):
+            if not _have(tool):
+                raise EmuError(f"required tool missing: {tool}")
 
         assert self.display is not None  # resolved in __post_init__
         _clear_display_lock(self.display)  # drop a stale lock for this display
@@ -222,10 +222,11 @@ class EmuSession:
 
     def capture(self) -> "PIL.Image.Image":
         """Grab the framebuffer and return a PIL.Image (RGB)."""
-        from mss import MSS  # imported lazily: needs a live DISPLAY
-
         if not self.running:
             raise EmuError("no emulator running")
+
+        from mss import MSS  # imported lazily: needs a live DISPLAY
+
         env = dict(os.environ, DISPLAY=self.display)
         # mss reads DISPLAY from the process env; set it for this call.
         old = os.environ.get("DISPLAY")

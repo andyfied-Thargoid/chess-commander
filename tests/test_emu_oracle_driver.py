@@ -32,6 +32,15 @@ SPECTRUM_I = "/mnt/marmot/project-data/chess-commander/sources/SpectrumChess_I.t
 LSP = "/tmp/lspec/lib"
 
 
+def _stub_paths(tmp_path):
+    """Return existing placeholder paths for constructor-only tests."""
+    emulator = tmp_path / "fuse"
+    source = tmp_path / "source.tzx"
+    emulator.touch()
+    source.touch()
+    return str(emulator), str(source)
+
+
 # ---- pure logic (always run) --------------------------------------------
 
 def test_missing_emulator_raises():
@@ -44,23 +53,23 @@ def test_missing_source_raises():
         EmuSession(FUSE, "/nonexistent/source.tzx")
 
 
-def test_default_display_and_depth():
+def test_default_display_and_depth(tmp_path):
     # 24-bit depth is required for mss. The display is auto-picked (None) to
     # avoid colliding with any real or stale display; the base is a high
     # number so the free picker stays clear of real displays.
     assert "24" in mod.DEFAULT_SCREEN
     assert mod.DEFAULT_DISPLAY_BASE >= 97
-    s = EmuSession(FUSE, SPECTRUM_I)
+    s = EmuSession(*_stub_paths(tmp_path))
     assert s.display.startswith(":") and int(s.display[1:]) >= 97
 
 
-def test_running_false_before_start():
-    s = EmuSession(FUSE, SPECTRUM_I)  # FUSE exists; source exists on this host
+def test_running_false_before_start(tmp_path):
+    s = EmuSession(*_stub_paths(tmp_path))
     assert s.running is False
 
 
-def test_double_start_raises():
-    s = EmuSession(FUSE, SPECTRUM_I)
+def test_double_start_raises(tmp_path):
+    s = EmuSession(*_stub_paths(tmp_path))
     # Simulate an already-started session without a real process.
     class _FakeProc:
         def poll(self):
@@ -70,14 +79,14 @@ def test_double_start_raises():
         s.start()
 
 
-def test_xdotool_requires_running():
-    s = EmuSession(FUSE, SPECTRUM_I)
+def test_xdotool_requires_running(tmp_path):
+    s = EmuSession(*_stub_paths(tmp_path))
     with pytest.raises(EmuError, match="no emulator running"):
         s.key("Return")
 
 
-def test_capture_requires_running():
-    s = EmuSession(FUSE, SPECTRUM_I)
+def test_capture_requires_running(tmp_path):
+    s = EmuSession(*_stub_paths(tmp_path))
     with pytest.raises(EmuError, match="no emulator running"):
         s.capture()
 
@@ -88,7 +97,7 @@ def test_stop_never_started_does_not_clear_lock(tmp_path):
     __post_init__)."""
     # Use a display that is NOT in the free range, so _free_display won't
     # naturally pick it and no other session owns it.
-    s = EmuSession(FUSE, SPECTRUM_I, display=":97")
+    s = EmuSession(*_stub_paths(tmp_path), display=":97")
     lock = "/tmp/.X97-lock"
     # Create a sentinel lock file (stand-in for a real X lock).
     Path(lock).write_text("sentinel")

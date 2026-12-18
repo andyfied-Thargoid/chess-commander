@@ -40,19 +40,23 @@ Local validation was run on 2026-12-17 before handoff:
 - Focused Phase 3 suite: `21 passed, 15 skipped`.
 - Full test suite excluding `tests/test_emu_oracle_driver.py`:
   `36 passed, 15 skipped`.
-- Unfiltered `./.venv/bin/python -m pytest -q tests/` is blocked during
-  collection because the local `.venv` lacks `PIL` (`ModuleNotFoundError`).
+- The initial unfiltered suite was blocked because `Pillow` was not declared
+  in `requirements.txt`; the dependency is now declared and installed locally.
+- After the dependency and emulator-driver test-harness fixes, the full local
+  suite passes: `52 passed, 19 skipped`.
 - `.venv/bin/ruff check .` reports 268 existing repository-wide findings,
   including import/export style issues and legacy test/tool warnings; no Ruff
   changes were made as part of this handoff.
-- No `.github/workflows` CI definition is present in this checkout.
-- No remote GitHub Actions workflow was dispatched for this handoff.
-- No compute01 test run was performed: this is a documentation-only handoff,
-  and compute01 has no documented canonical CI checkout/toolchain for this
-  repository.
+- The repository has `.github/workflows/ci.yml`, which runs the full test suite
+  on pushes and pull requests.
+- No workflow was manually dispatched. PR pushes can trigger GitHub Actions
+  automatically; the first PR run failed at collection before these fixes.
+- No compute01 test run was performed: the dependency and lifecycle fixes were
+  verified in the T14 project virtualenv, and compute01 has no documented
+  canonical CI checkout/toolchain for this repository.
 
-The PR should therefore report local verification and the known environment
-limitations rather than claim remote CI success.
+The PR should report the passing local suite and should not claim remote CI
+success until the automatic exact-head run after these fixes completes.
 
 ## Handoff decision
 

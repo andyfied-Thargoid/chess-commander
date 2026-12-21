@@ -22,9 +22,13 @@ chess-commander/
 │       ├── interface.py      # Abstract base class
 │       ├── acornsoft.py      # Acornsoft Chess V2.1
 │       ├── thompson.py       # Thompson Chess 2.32/1
-│       └── punchess_client.py # Punchess integration
+│       ├── punchess_client.py # Punchess integration
+│       └── p40_client.py     # P40 player client (Phase 4)
+├── examples/                 # Usage examples
+│   └── p40_client_example.py
 ├── tests/                    # Unit tests
-│   └── test_thompson_backend.py
+│   ├── test_thompson_backend.py
+│   └── test_p40_client.py
 ├── config/                   # Configuration
 │   └── backends.yaml
 ├── references/               # Reference documentation
@@ -79,6 +83,47 @@ client = PunchessChessClient(punchess_url="http://localhost:8000", backend=backe
 move = await client.play_game("game-123")
 ```
 
+### Use P40 Player Client (Phase 4)
+
+The P40 player client provides a shared interface for running Acornsoft and Thompson profiles through the P40 llama.cpp endpoint:
+
+```python
+from chess_commander.backends.p40_client import (
+    create_p40_acornsoft_client,
+    create_p40_thompson_client
+)
+
+# Create Acornsoft profile client
+acornsoft_client = create_p40_acornsoft_client()
+await acornsoft_client.register()
+
+# Create Thompson profile client
+thompson_client = create_p40_thompson_client()
+await thompson_client.register()
+
+# Play a game
+game_id = "game-123"
+await acornsoft_client.join_game(game_id)
+last_move = await acornsoft_client.play_game(game_id)
+```
+
+Or use manual move selection:
+
+```python
+from chess_commander.backends.p40_client import P40Config
+
+client = create_p40_acornsoft_client()
+
+fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+legal_moves = ["e2e4", "d2d4", "g1f3"]
+clock = {"white_ms": 300000, "black_ms": 300000, "increment_ms": 0}
+
+result = await client.choose_move(fen, legal_moves, clock)
+print(f"Selected: {result.move_uci}")
+```
+
+See `examples/p40_client_example.py` for complete usage examples.
+
 ## Testing
 
 ```bash
@@ -93,9 +138,9 @@ python3 -m pytest tests/ -v
 
 - [x] Native backends implemented for Acornsoft, Thompson, Spectrum Chess I/II, 16K Superchess, The Turk, and 3D Chess
 - [x] Complete the bounded Phase 3 emulator/oracle checkpoint; Thompson tactical fidelity remains explicitly unverified
-- [ ] Implement the shared P40 player client for the Acornsoft and Thompson profiles
-- [ ] Integrate the profiles with Punchess while preserving Punchess as the referee
-- [ ] Deploy Punchess and run bounded qualification matches/live games
+- [x] Implement the shared P40 player client for the Acornsoft and Thompson profiles (Phase 4)
+- [ ] Integrate the profiles with Punchess while preserving Punchess as the referee (Phase 5)
+- [ ] Deploy Punchess and run bounded qualification matches/live games (Phase 6)
 
 ## License
 

@@ -14,7 +14,7 @@ Punchess API Endpoints:
 
 import asyncio
 import logging
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass
 from typing import Optional, Dict, Any, List
 import aiohttp
 
@@ -387,8 +387,13 @@ class PunchessIntegration:
                 updated_state = await self.get_game_state(game_id)
                 if updated_state and updated_state.fen == game_state.fen:
                     # FEN unchanged, move didn't go through
-                    logger.warning(f"Move {move_uci} not accepted, FEN unchanged")
-                    continue
+                    # Re-validate move legality before retry
+                    if move_uci in updated_state.legal_moves:
+                        logger.warning(f"Move {move_uci} not accepted, FEN unchanged, retrying")
+                        continue
+                    else:
+                        logger.error(f"Move {move_uci} no longer legal after state re-read")
+                        return None
                 else:
                     # FEN changed or state updated, move was accepted
                     logger.info(f"Move {move_uci} accepted (state changed)")

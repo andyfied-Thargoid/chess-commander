@@ -16,7 +16,6 @@ from .punchess_integration import (
 )
 from ..backends.p40_client import (
     P40PlayerClient,
-    PlayerProfile,
     create_p40_acornsoft_client,
     create_p40_thompson_client
 )

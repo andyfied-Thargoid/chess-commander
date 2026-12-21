@@ -59,7 +59,6 @@ class P40PunchessBridge:
         profile = self.p40_client.profile
         
         registration = PunchessAgentRegistration(
-            client_id=profile.profile_id,
             display_name=display_name or profile.profile_id,
             backend=profile.backend_type.value,
             source_sha256=profile.source_sha256,
@@ -156,17 +155,12 @@ class P40PunchessBridge:
             logger.error(f"Game {game_id} failed or incomplete")
             return None
     
-    async def join_and_play(
-        self,
-        max_moves: int = 200,
-        max_lobby_retries: int = 10
-    ) -> Optional[Dict[str, Any]]:
+    async def join_and_play(self, max_moves: int = 200) -> Optional[Dict[str, Any]]:
         """
         Join lobby, wait for game assignment, and play.
         
         Args:
             max_moves: Maximum moves per game
-            max_lobby_retries: Maximum lobby join attempts
             
         Returns:
             Game report if completed, None otherwise
@@ -174,18 +168,13 @@ class P40PunchessBridge:
         if not self._registered:
             await self.register()
         
-        # Join lobby with retry limit
-        game_id = None
-        for attempt in range(max_lobby_retries):
-            game_id = await self.punchess.join_lobby()
-            if game_id:
-                break
-            logger.info(f"No game assigned yet (attempt {attempt + 1}/{max_lobby_retries}), retrying...")
-            await asyncio.sleep(2)
+        # Join lobby
+        game_id = await self.punchess.join_lobby()
         
         if not game_id:
-            logger.error(f"Failed to join lobby after {max_lobby_retries} retries")
-            return None
+            logger.info("No game assigned yet, retrying...")
+            await asyncio.sleep(2)
+            return await self.join_and_play(max_moves)
         
         # Play the game
         report = await self.play_game(game_id, max_moves)

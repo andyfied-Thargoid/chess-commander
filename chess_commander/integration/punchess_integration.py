@@ -24,7 +24,6 @@ logger = logging.getLogger(__name__)
 @dataclass
 class PunchessAgentRegistration:
     """Agent registration data for Punchess."""
-    client_id: str
     display_name: str
     backend: str
     source_sha256: str
@@ -103,7 +102,6 @@ class PunchessIntegration:
         url = f"{self.punchess_url}/api/agents/register"
         
         payload = {
-            "client_id": registration.client_id,
             "display_name": registration.display_name,
             "metadata": {
                 "backend": registration.backend,

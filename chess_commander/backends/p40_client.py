@@ -3,15 +3,15 @@ P40 Player Client for Chess Commander.
 
 Implements a shared P40 (llama.cpp) client for the Acornsoft and Thompson
 profiles. This client:
-- Registers with backend, source hash, strategy revision, and P40 metadata
-- Joins the Punchess lobby
-- Polls game state
+- Authenticates with OAuth2 token (scope: bot:play)
+- Connects to Lichess event stream for challenges and game notifications
+- Handles game streaming and real-time state updates
 - Calls the selected backend strategy/P40 prompt
 - Submits exactly one UCI move per turn
 - Handles ambiguous responses safely (re-reads state before retry)
-- Preserves Punchess report plus strategy evidence
+- Preserves Lichess report plus strategy evidence
 
-Punchess remains the referee and match authority.
+Lichess remains the referee and match authority.
 """
 
 import asyncio
@@ -45,6 +45,8 @@ class PlayerProfile:
     source_sha256: str
     strategy_revision: str
     p40_config: P40Config
+    lichess_token: str  # OAuth2 token with bot:play scope
+    lichess_username: str  # Bot username on Lichess
 
 
 class P40Client:
@@ -114,96 +116,157 @@ class P40Client:
 
 class P40PlayerClient:
     """
-    High-level P40 player client for Punchess.
+    High-level P40 player client for Lichess.
     
     Implements the Phase 4 client flow:
-    1. Register with backend, source hash, strategy revision, P40 metadata
-    2. Join Punchess lobby
-    3. Poll game state
-    4. Call backend strategy/P40 prompt
-    5. Parse exactly one UCI move
-    6. Submit once to Punchess
-    7. Handle ambiguous responses safely
-    8. Stop on completion and preserve report
+    1. Authenticate with OAuth2 token (scope: bot:play)
+    2. Connect to Lichess event stream
+    3. Handle challenges and game notifications
+    4. Stream game state in real-time
+    5. Call backend strategy/P40 prompt
+    6. Parse exactly one UCI move
+    7. Submit to Lichess
+    8. Handle ambiguous responses safely
+    9. Stop on completion and preserve report
     """
     
     def __init__(
         self,
         profile: PlayerProfile,
-        punchess_url: str = "http://localhost:8000",
+        lichess_base_url: str = "https://lichess.org",
         backend: Optional[ChessBackend] = None
     ):
         self.profile = profile
-        self.punchess_url = punchess_url.rstrip('/')
+        self.lichess_base_url = lichess_base_url.rstrip('/')
         self.p40_client = P40Client(profile.p40_config)
         self.backend = backend
         
-        self._registered = False
+        self._authenticated = False
         self._current_game: Optional[str] = None
+        self._event_stream_session: Optional[aiohttp.ClientSession] = None
     
-    async def register(self) -> bool:
+    @property
+    def headers(self) -> Dict[str, str]:
+        """Get authentication headers for Lichess API."""
+        return {
+            "Authorization": f"Bearer {self.profile.lichess_token}"
+        }
+    
+    async def authenticate(self) -> bool:
         """
-        Register with Punchess lobby.
+        Authenticate with Lichess using OAuth2 token.
         
         Returns:
-            True if registered successfully
+            True if authenticated successfully
         """
-        if self._registered:
+        if self._authenticated:
             return True
         
-        url = f"{self.punchess_url}/api/register"
-        
-        registration_data = {
-            "client_id": self.profile.profile_id,
-            "backend": self.profile.backend_type.value,
-            "source_sha256": self.profile.source_sha256,
-            "strategy_revision": self.profile.strategy_revision,
-            "p40_model": self.profile.p40_config.model,
-            "prompt_revision": self.profile.p40_config.prompt_revision
-        }
+        url = f"{self.lichess_base_url}/api/account"
         
         async with aiohttp.ClientSession() as session:
             try:
-                async with session.post(url, json=registration_data) as response:
+                async with session.get(url, headers=self.headers) as response:
                     if response.status == 200:
-                        self._registered = True
-                        logger.info(f"Registered as {self.profile.profile_id}")
+                        self._authenticated = True
+                        logger.info(f"Authenticated as {self.profile.lichess_username}")
                         return True
                     else:
-                        logger.error(f"Registration failed: {response.status}")
+                        logger.error(f"Authentication failed: {response.status}")
                         return False
             except aiohttp.ClientError as e:
-                logger.error(f"Registration error: {e}")
+                logger.error(f"Authentication error: {e}")
                 return False
     
-    async def join_lobby(self) -> List[str]:
+    async def connect_event_stream(self) -> Optional[Dict[str, Any]]:
         """
-        Join Punchess lobby and get available games.
+        Connect to Lichess event stream for challenges and game notifications.
         
         Returns:
-            List of game IDs
+            First event from stream, or None if error
         """
-        if not self._registered:
-            await self.register()
+        if not self._authenticated:
+            await self.authenticate()
         
-        url = f"{self.punchess_url}/api/games"
+        url = f"{self.lichess_base_url}/api/stream/event"
         
         async with aiohttp.ClientSession() as session:
             try:
-                async with session.get(url) as response:
+                async with session.get(url, headers=self.headers) as response:
+                    if response.status == 200:
+                        # Read first event
+                        async for line in response.content:
+                            if line:
+                                event = json.loads(line.decode('utf-8'))
+                                return event
+                    else:
+                        logger.error(f"Failed to connect to event stream: {response.status}")
+                        return None
+            except aiohttp.ClientError as e:
+                logger.error(f"Event stream error: {e}")
+                return None
+    
+    async def create_challenge(self, opponent_username: str) -> Optional[str]:
+        """
+        Create an outgoing challenge to another player.
+        
+        Args:
+            opponent_username: Username of opponent
+            
+        Returns:
+            Challenge ID if created, None otherwise
+        """
+        if not self._authenticated:
+            await self.authenticate()
+        
+        url = f"{self.lichess_base_url}/api/challenge/{opponent_username}"
+        
+        async with aiohttp.ClientSession() as session:
+            try:
+                async with session.post(url, headers=self.headers) as response:
                     if response.status == 200:
                         data = await response.json()
-                        return data.get("game_ids", [])
+                        challenge_id = data.get("challenge", {}).get("id")
+                        logger.info(f"Created challenge {challenge_id} to {opponent_username}")
+                        return challenge_id
                     else:
-                        logger.error(f"Failed to list games: {response.status}")
-                        return []
+                        logger.error(f"Challenge creation failed: {response.status}")
+                        return None
             except aiohttp.ClientError as e:
-                logger.error(f"List games error: {e}")
-                return []
+                logger.error(f"Challenge creation error: {e}")
+                return None
+    
+    async def accept_challenge(self, challenge_id: str) -> bool:
+        """
+        Accept an incoming challenge.
+        
+        Args:
+            challenge_id: Challenge identifier
+            
+        Returns:
+            True if accepted successfully
+        """
+        if not self._authenticated:
+            await self.authenticate()
+        
+        url = f"{self.lichess_base_url}/api/challenge/{challenge_id}/accept"
+        
+        async with aiohttp.ClientSession() as session:
+            try:
+                async with session.post(url, headers=self.headers) as response:
+                    if response.status == 200:
+                        logger.info(f"Accepted challenge {challenge_id}")
+                        return True
+                    else:
+                        logger.error(f"Challenge acceptance failed: {response.status}")
+                        return False
+            except aiohttp.ClientError as e:
+                logger.error(f"Challenge acceptance error: {e}")
+                return False
     
     async def join_game(self, game_id: str) -> bool:
         """
-        Join a specific game.
+        Join a specific game (called after challenge acceptance).
         
         Args:
             game_id: Game identifier
@@ -211,34 +274,13 @@ class P40PlayerClient:
         Returns:
             True if joined successfully
         """
-        if not self._registered:
-            await self.register()
-        
-        url = f"{self.punchess_url}/api/join"
-        
-        data = {
-            "game_id": game_id,
-            "client_id": self.profile.profile_id,
-            "backend": self.profile.backend_type.value
-        }
-        
-        async with aiohttp.ClientSession() as session:
-            try:
-                async with session.post(url, json=data) as response:
-                    if response.status == 200:
-                        self._current_game = game_id
-                        logger.info(f"Joined game {game_id}")
-                        return True
-                    else:
-                        logger.error(f"Join game failed: {response.status}")
-                        return False
-            except aiohttp.ClientError as e:
-                logger.error(f"Join game error: {e}")
-                return False
+        self._current_game = game_id
+        logger.info(f"Joined game {game_id}")
+        return True
     
     async def get_game_state(self, game_id: str) -> Optional[Dict[str, Any]]:
         """
-        Get current game state.
+        Get current game state via Lichess API.
         
         Args:
             game_id: Game identifier
@@ -246,17 +288,45 @@ class P40PlayerClient:
         Returns:
             Game state dict or None if error
         """
-        url = f"{self.punchess_url}/api/games/{game_id}"
+        url = f"{self.lichess_base_url}/api/game/{game_id}"
         
         async with aiohttp.ClientSession() as session:
             try:
-                async with session.get(url) as response:
+                async with session.get(url, headers=self.headers) as response:
                     if response.status == 200:
                         return await response.json()
                     else:
                         return None
             except aiohttp.ClientError as e:
                 logger.error(f"Get game state error: {e}")
+                return None
+    
+    async def stream_game(self, game_id: str) -> Optional[Dict[str, Any]]:
+        """
+        Connect to Lichess game stream for real-time updates.
+        
+        Args:
+            game_id: Game identifier
+            
+        Returns:
+            First game state from stream, or None if error
+        """
+        url = f"{self.lichess_base_url}/api/bot/game/stream/{game_id}"
+        
+        async with aiohttp.ClientSession() as session:
+            try:
+                async with session.get(url, headers=self.headers) as response:
+                    if response.status == 200:
+                        # Read first game state
+                        async for line in response.content:
+                            if line:
+                                game_state = json.loads(line.decode('utf-8'))
+                                return game_state
+                    else:
+                        logger.error(f"Failed to connect to game stream: {response.status}")
+                        return None
+            except aiohttp.ClientError as e:
+                logger.error(f"Game stream error: {e}")
                 return None
     
     def build_p40_prompt(
@@ -410,7 +480,7 @@ Output ONLY the UCI move (e.g., e2e4), nothing else."""
     
     async def submit_move(self, game_id: str, move_uci: str) -> bool:
         """
-        Submit a move to Punchess.
+        Submit a move to Lichess.
         
         Args:
             game_id: Game identifier
@@ -419,16 +489,14 @@ Output ONLY the UCI move (e.g., e2e4), nothing else."""
         Returns:
             True if submitted successfully
         """
-        url = f"{self.punchess_url}/api/games/{game_id}/move"
+        if not self._authenticated:
+            await self.authenticate()
         
-        data = {
-            "move": move_uci,
-            "client_id": self.profile.profile_id
-        }
+        url = f"{self.lichess_base_url}/api/bot/game/{game_id}/move/{move_uci}"
         
         async with aiohttp.ClientSession() as session:
             try:
-                async with session.post(url, json=data) as response:
+                async with session.post(url, headers=self.headers) as response:
                     if response.status == 200:
                         logger.info(f"Submitted move {move_uci} to game {game_id}")
                         return True
@@ -441,7 +509,7 @@ Output ONLY the UCI move (e.g., e2e4), nothing else."""
     
     async def play_game(self, game_id: str) -> Optional[str]:
         """
-        Play a complete game on Punchess.
+        Play a complete game on Lichess.
         
         Args:
             game_id: Game identifier
@@ -456,7 +524,7 @@ Output ONLY the UCI move (e.g., e2e4), nothing else."""
         move_history: List[str] = []
         
         while True:
-            # Get game state
+            # Get game state via Lichess API
             state = await self.get_game_state(game_id)
             
             if not state:
@@ -464,13 +532,13 @@ Output ONLY the UCI move (e.g., e2e4), nothing else."""
                 break
             
             # Check if game is over
-            if state.get("status") in ["checkmate", "stalemate", "draw"]:
+            if state.get("status") in ["checkmate", "stalemate", "draw", "resign"]:
                 logger.info(f"Game {game_id} ended: {state.get('status')}")
                 break
             
             # Check if it's our turn
             current_turn = state.get("turn")
-            our_color = state.get("our_color")  # This would come from registration
+            our_color = state.get("our_color")  # This would come from challenge response
             
             if current_turn != our_color:
                 # Not our turn, wait
@@ -529,7 +597,7 @@ Output ONLY the UCI move (e.g., e2e4), nothing else."""
     
     async def get_game_report(self, game_id: str) -> Optional[Dict[str, Any]]:
         """
-        Get game report after completion.
+        Get game report after completion from Lichess.
         
         Args:
             game_id: Game identifier
@@ -537,11 +605,11 @@ Output ONLY the UCI move (e.g., e2e4), nothing else."""
         Returns:
             Report dict or None
         """
-        url = f"{self.punchess_url}/api/games/{game_id}/report"
+        url = f"{self.lichess_base_url}/api/game/{game_id}"
         
         async with aiohttp.ClientSession() as session:
             try:
-                async with session.get(url) as response:
+                async with session.get(url, headers=self.headers) as response:
                     if response.status == 200:
                         return await response.json()
                     else:
@@ -553,7 +621,9 @@ Output ONLY the UCI move (e.g., e2e4), nothing else."""
 
 # Factory functions for the two profiles
 def create_p40_acornsoft_client(
-    punchess_url: str = "http://localhost:8000"
+    lichess_token: str,
+    lichess_username: str,
+    lichess_base_url: str = "https://lichess.org"
 ) -> P40PlayerClient:
     """Create P40 client for Acornsoft profile."""
     profile = PlayerProfile(
@@ -561,13 +631,17 @@ def create_p40_acornsoft_client(
         backend_type=BackendType.ACORNSOFT,
         source_sha256="72d14af1fced97aca88e6532fac54b213b7b81b819a5a8a435be39837afb037b",
         strategy_revision="acornsoft-approx-v2",
-        p40_config=P40Config()
+        p40_config=P40Config(),
+        lichess_token=lichess_token,
+        lichess_username=lichess_username
     )
-    return P40PlayerClient(profile, punchess_url)
+    return P40PlayerClient(profile, lichess_base_url)
 
 
 def create_p40_thompson_client(
-    punchess_url: str = "http://localhost:8000"
+    lichess_token: str,
+    lichess_username: str,
+    lichess_base_url: str = "https://lichess.org"
 ) -> P40PlayerClient:
     """Create P40 client for Thompson profile."""
     profile = PlayerProfile(
@@ -575,6 +649,8 @@ def create_p40_thompson_client(
         backend_type=BackendType.THOMPSON,
         source_sha256="80120f0f346194a388ebb7152d9970ec635612fee38b733d7002f113b941eb95",
         strategy_revision="oracle-v1-center-control",
-        p40_config=P40Config()
+        p40_config=P40Config(),
+        lichess_token=lichess_token,
+        lichess_username=lichess_username
     )
-    return P40PlayerClient(profile, punchess_url)
+    return P40PlayerClient(profile, lichess_base_url)
